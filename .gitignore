@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.env
+.checkpoints/
+.pytest_cache/
+db/
+*.db
+*.sqlite3
+.venv/
+venv/
+uv.lock

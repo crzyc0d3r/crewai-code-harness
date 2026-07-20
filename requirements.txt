@@ -1,0 +1,4 @@
+crewai[tools,litellm]
+crewai-tools[e2b]
+python-dotenv
+pytest
