@@ -1,4 +1,4 @@
-# crewai-code-harness
+# CrewAI coding agent harness
 
 A Claude Code-style coding-agent harness rebuilt from scratch on [CrewAI](https://github.com/crewAIInc/crewAI).
 
@@ -24,23 +24,7 @@ What the framework does **not** hand you — and where the real engineering live
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    U[User objective] --> P[Planner<br/>planning=True]
-    P --> M[Engineering Lead<br/>manager, allow_delegation=True]
-    M -->|delegate| E[Codebase Explorer<br/>read + list tools]
-    M -->|delegate| C[Software Engineer<br/>file tools + sandbox, reasoning=True]
-    M -->|delegate| T[Test Runner<br/>run_tests via sandbox]
-    E -->|repo map| M
-    C -->|edits account.py| W[(workspace/)]
-    T --> S[E2B sandbox VM<br/>pytest tests/ -q]
-    S -->|pass / fail| M
-    G{{"@before_tool_call approval gate"}} -.gates.- C
-    G -.gates.- T
-    H{{"human_input=True<br/>final answer review"}} -.gates.- M
-    M --> MEM[(memory=True<br/>facts across runs)]
-    M --> CKPT[(checkpoint=True<br/>resume points)]
-```
+![CrewAI coding agent harness · Architecture and data flow](docs/architecture.svg)
 
 The manager sees conclusions, not intermediate steps: each specialist works in its own context and returns a summary, which is what keeps a large-repo task inside a single run.
 
@@ -48,11 +32,11 @@ The manager sees conclusions, not intermediate steps: each specialist works in i
 
 | File | Responsibility |
 |---|---|
-| `code_harness.py` | The entire harness, assembled in 8 commented layers: model, file tools, E2B sandbox + custom `run_tests` tool, the three specialists, the manager, the task with its human approval gate, the `before_tool_call` permission hook, and the crew (planning, memory, checkpointing). Run this. |
-| `workspace/account.py` | The test bed: a small `BankAccount` class with two planted bugs (no overdraft check; `transfer` credits the sender instead of the recipient). |
-| `workspace/tests/test_account.py` | Five pytest tests — three fail against the buggy implementation, two pass. The agent's rule: fix `account.py` only, never the tests. |
-| `requirements.txt` | CrewAI (+tools, +E2B extras), python-dotenv, pytest. |
-| `.env.example` | Every key the harness reads, with notes on which are optional. |
+| [`code_harness.py`](code_harness.py) | The entire harness, assembled in 8 commented layers: model, file tools, E2B sandbox + custom `run_tests` tool, the three specialists, the manager, the task with its human approval gate, the `before_tool_call` permission hook, and the crew (planning, memory, checkpointing). Run this. |
+| [`workspace/account.py`](workspace/account.py) | The test bed: a small `BankAccount` class with two planted bugs (no overdraft check; `transfer` credits the sender instead of the recipient). |
+| [`workspace/tests/test_account.py`](workspace/tests/test_account.py) | Five pytest tests — three fail against the buggy implementation, two pass. The agent's rule: fix `account.py` only, never the tests. |
+| [`requirements.txt`](requirements.txt) | CrewAI (+tools, +E2B extras), python-dotenv, pytest. |
+| [`.env.example`](.env.example) | Every key the harness reads, with notes on which are optional. |
 
 How the pieces fit: `code_harness.py` builds the crew and kicks it off with one objective — make the failing suite pass. The planner pins a roadmap into context, the manager delegates (explore → edit → test), all shell/Python runs inside the E2B VM, sensitive tool calls stop at the stdin approval gate, and the run ends only when `pytest` reports 5/5 and you approve the answer. Facts learned along the way land in memory; checkpoints land on disk after each completed task.
 
